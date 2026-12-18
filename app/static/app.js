@@ -50,6 +50,21 @@ function render(tasks) {
     const priority = document.createElement('span'); priority.className = `priority ${task.priority}`; priority.textContent = task.priority;
     const created = document.createElement('span'); created.textContent = `Added ${new Date(task.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`;
     meta.append(priority, created); content.append(title, description, meta);
+    const subtasks = task.subtasks || [];
+    const checklist = document.createElement('div'); checklist.className = 'subtasks';
+    const progress = document.createElement('p'); progress.textContent = `Steps: ${subtasks.filter(item => item.done).length}/${subtasks.length}`; checklist.append(progress);
+    for (const item of subtasks) {
+      const line = document.createElement('div'); const label = document.createElement('label');
+      const toggle = document.createElement('input'); toggle.type = 'checkbox'; toggle.checked = item.done;
+      toggle.addEventListener('change', async () => { toggle.disabled = true; try { await request(`/tasks/${task.id}/subtasks/${item.id}`, {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({done: toggle.checked})}); await refresh(); } catch (error) { toggle.checked = !toggle.checked; toggle.disabled = false; showError(error); } });
+      label.append(toggle, document.createTextNode(` ${item.title}`));
+      const del = document.createElement('button'); del.type = 'button'; del.textContent = 'Remove'; del.setAttribute('aria-label', `Remove step ${item.title}`);
+      del.addEventListener('click', async () => { if (!window.confirm(`Remove step “${item.title}”?`)) return; try { await request(`/tasks/${task.id}/subtasks/${item.id}`, {method: 'DELETE'}); await refresh(); } catch (error) { showError(error); } });
+      line.append(label, del); checklist.append(line);
+    }
+    const addStep = document.createElement('button'); addStep.type = 'button'; addStep.textContent = '+ Add step';
+    addStep.addEventListener('click', async () => { const name = window.prompt('Step name (up to 80 characters):'); if (name === null) return; if (!name.trim() || name.length > 80) { showError(new Error('Enter a step name of 1–80 characters.')); return; } try { await request(`/tasks/${task.id}/subtasks`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({title: name.trim()})}); await refresh(); } catch (error) { showError(error); } });
+    checklist.append(addStep); content.append(checklist);
     const number = document.createElement('span'); number.className = 'task-number'; number.textContent = `#${String(task.id).padStart(2, '0')}`;
     const actions = document.createElement('div'); actions.className = 'task-actions';
     const edit = document.createElement('button'); edit.type = 'button'; edit.textContent = 'Edit'; edit.setAttribute('aria-label', `Edit ${task.title}`);

@@ -7,8 +7,9 @@ from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from .schemas import Task, TaskCreate, TaskPriority, TaskStatus
+from .schemas import Subtask, SubtaskCreate, SubtaskUpdate, Task, TaskCreate, TaskPriority, TaskStatus
 from .service import complete_task, create_task, delete_task, get_task, list_tasks, reopen_task, update_task
+from .service import add_subtask, delete_subtask, update_subtask
 
 
 app = FastAPI(
@@ -86,4 +87,27 @@ def reopen_existing_task(task_id: int) -> Task:
 def delete_existing_task(task_id: int) -> Response:
     if not delete_task(task_id):
         raise HTTPException(status_code=404, detail="Task not found")
+    return Response(status_code=204)
+
+
+@app.post('/tasks/{task_id}/subtasks', response_model=Subtask, status_code=201)
+def create_subtask(task_id: int, payload: SubtaskCreate) -> Subtask:
+    subtask = add_subtask(task_id, payload.title)
+    if subtask is None:
+        raise HTTPException(status_code=404, detail='Task not found')
+    return subtask
+
+
+@app.patch('/tasks/{task_id}/subtasks/{subtask_id}', response_model=Subtask)
+def edit_subtask(task_id: int, subtask_id: int, payload: SubtaskUpdate) -> Subtask:
+    subtask = update_subtask(task_id, subtask_id, payload.done)
+    if subtask is None:
+        raise HTTPException(status_code=404, detail='Subtask not found')
+    return subtask
+
+
+@app.delete('/tasks/{task_id}/subtasks/{subtask_id}', status_code=204)
+def remove_subtask(task_id: int, subtask_id: int) -> Response:
+    if not delete_subtask(task_id, subtask_id):
+        raise HTTPException(status_code=404, detail='Subtask not found')
     return Response(status_code=204)

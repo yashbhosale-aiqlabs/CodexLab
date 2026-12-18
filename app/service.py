@@ -96,3 +96,41 @@ def delete_task(task_id: int) -> bool:
         return False
     save_tasks(remaining)
     return True
+
+
+def add_subtask(task_id: int, title: str) -> dict[str, Any] | None:
+    tasks = load_tasks()
+    for task in tasks:
+        if task['id'] == task_id:
+            subtasks = task.setdefault('subtasks', [])
+            subtask = {'id': max((s['id'] for s in subtasks), default=0) + 1, 'title': title, 'done': False}
+            subtasks.append(subtask)
+            save_tasks(tasks)
+            return subtask
+    return None
+
+
+def update_subtask(task_id: int, subtask_id: int, done: bool) -> dict[str, Any] | None:
+    tasks = load_tasks()
+    for task in tasks:
+        if task['id'] == task_id:
+            for subtask in task.get('subtasks', []):
+                if subtask['id'] == subtask_id:
+                    subtask['done'] = done
+                    save_tasks(tasks)
+                    return subtask
+    return None
+
+
+def delete_subtask(task_id: int, subtask_id: int) -> bool:
+    tasks = load_tasks()
+    for task in tasks:
+        if task['id'] == task_id:
+            subtasks = task.get('subtasks', [])
+            remaining = [item for item in subtasks if item['id'] != subtask_id]
+            if len(remaining) == len(subtasks):
+                return False
+            task['subtasks'] = remaining
+            save_tasks(tasks)
+            return True
+    return False

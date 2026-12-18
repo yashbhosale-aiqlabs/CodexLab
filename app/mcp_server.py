@@ -99,6 +99,32 @@ def delete_task(task_id: int) -> str:
 
 
 @mcp.tool()
+def add_subtask(task_id: int, title: Annotated[str, Field(min_length=1, max_length=80)]) -> dict:
+    """Add a checklist item to a task."""
+    item = service.add_subtask(task_id, title)
+    if item is None:
+        raise ValueError('Task not found')
+    return item
+
+
+@mcp.tool()
+def update_subtask(task_id: int, subtask_id: int, done: bool) -> dict:
+    """Mark a checklist item complete or incomplete."""
+    item = service.update_subtask(task_id, subtask_id, done)
+    if item is None:
+        raise ValueError('Subtask not found')
+    return item
+
+
+@mcp.tool()
+def delete_subtask(task_id: int, subtask_id: int) -> str:
+    """Delete a checklist item."""
+    if not service.delete_subtask(task_id, subtask_id):
+        raise ValueError('Subtask not found')
+    return 'Subtask deleted'
+
+
+@mcp.tool()
 def github_search_repositories(query: Annotated[str, Field(min_length=1)], limit: Annotated[int, Field(ge=1, le=100)] = 20) -> list[dict]:
     """Search GitHub repositories accessible to the authenticated account."""
     return _github("search", "repos", "--limit", str(limit), "--json", "fullName,description,url,visibility", "--", query)

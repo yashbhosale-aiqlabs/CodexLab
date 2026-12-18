@@ -17,6 +17,20 @@ class TaskPriority(str, Enum):
     high = "high"
 
 
+class Subtask(BaseModel):
+    id: int
+    title: str
+    done: bool = False
+
+
+class SubtaskCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=80)
+
+
+class SubtaskUpdate(BaseModel):
+    done: bool
+
+
 class Task(BaseModel):
     id: int
     title: str
@@ -25,6 +39,7 @@ class Task(BaseModel):
     priority: TaskPriority
     created_at: datetime
     completed_at: datetime | None = None
+    subtasks: list[Subtask] = Field(default_factory=list)
 
 
 class TaskCreate(BaseModel):

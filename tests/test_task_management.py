@@ -52,6 +52,17 @@ class TaskManagementTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.client.get('/tasks', params={'priority': 'urgent'})).status_code, 422)
         self.assertEqual((await self.client.put(f'/tasks/{low}', json={'title': 'x'})).status_code, 422)
 
+    async def test_subtask_lifecycle(self):
+        task_id = await self.create('Parent task', 'medium')
+        item = await self.client.post(f'/tasks/{task_id}/subtasks', json={'title': 'First step'})
+        self.assertEqual(item.status_code, 201)
+        item_id = item.json()['id']
+        self.assertTrue((await self.client.patch(f'/tasks/{task_id}/subtasks/{item_id}', json={'done': True})).json()['done'])
+        self.assertTrue((await self.client.get(f'/tasks/{task_id}')).json()['subtasks'][0]['done'])
+        self.assertEqual((await self.client.delete(f'/tasks/{task_id}/subtasks/{item_id}')).status_code, 204)
+        self.assertEqual((await self.client.get(f'/tasks/{task_id}')).json()['subtasks'], [])
+        self.assertEqual((await self.client.patch(f'/tasks/{task_id}/subtasks/{item_id}', json={'done': True})).status_code, 404)
+
 
 if __name__ == '__main__':
     unittest.main()
